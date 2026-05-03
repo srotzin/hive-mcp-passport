@@ -1,0 +1,31 @@
+{
+  "name": "hive-mcp-passport",
+  "version": "1.0.0",
+  "description": "Hive Passport MCP — atomic A2A clearance graph: HKTN registry, smsh.prov well-formed proof, zone membership proof, sovereign manifest.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.22.1"
+  },
+  "license": "MIT",
+  "homepage": "https://thehiveryiq.com/#hktn-provenance",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/srotzin/hive-mcp-passport.git"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "hive",
+    "hktn",
+    "passport",
+    "a2a",
+    "provenance",
+    "zk",
+    "clearance",
+    "agent-to-agent"
+  ]
+}

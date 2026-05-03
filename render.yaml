@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: hive-mcp-passport
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: HIVE_BASE
+        value: https://hive-passport.onrender.com

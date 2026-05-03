@@ -1,0 +1,16 @@
+{
+  "name": "hive-mcp-passport",
+  "displayName": "Hive Passport",
+  "description": "Atomic A2A clearance graph for autonomous agents — HKTN registry lookup, smsh.prov well-formed proof, zone membership proof, sovereign manifest. Layers 1-4 live on hive-passport.onrender.com.",
+  "version": "1.0.0",
+  "homepage": "https://thehiveryiq.com/#hktn-provenance",
+  "repository": "https://github.com/srotzin/hive-mcp-passport",
+  "license": "MIT",
+  "categories": ["agents", "identity", "provenance"],
+  "icon": "https://www.thehiveryiq.com/assets/logo-hive-192.png",
+  "transport": "streamable-http",
+  "endpoint": "/mcp",
+  "auth": "none",
+  "rate_limit": "10 req / IP / hour",
+  "brand_gold": "#FFB800"
+}
