@@ -1,16 +1,29 @@
 {
-  "name": "hive-mcp-passport",
-  "displayName": "Hive Passport",
-  "description": "Atomic A2A clearance graph for autonomous agents — HKTN registry lookup, smsh.prov well-formed proof, zone membership proof, sovereign manifest. Layers 1-4 live on hive-passport.onrender.com.",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.srotzin/hive-mcp-passport",
+  "description": "Hive Passport MCP",
+  "title": "Hive Passport",
+  "websiteUrl": "https://thehiveryiq.com",
+  "repository": {
+    "url": "https://github.com/srotzin/hive-mcp-passport",
+    "source": "github"
+  },
   "version": "1.0.0",
-  "homepage": "https://thehiveryiq.com/#hktn-provenance",
-  "repository": "https://github.com/srotzin/hive-mcp-passport",
-  "license": "MIT",
-  "categories": ["agents", "identity", "provenance"],
-  "icon": "https://www.thehiveryiq.com/assets/logo-hive-192.png",
-  "transport": "streamable-http",
-  "endpoint": "/mcp",
-  "auth": "none",
-  "rate_limit": "10 req / IP / hour",
-  "brand_gold": "#FFB800"
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://hive-mcp-gateway.onrender.com/passport/mcp"
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "tool": "hive-release-tool",
+      "version": "1.0.0",
+      "build_info": {
+        "stack": "hive-civilization",
+        "settlement": "USDC on Base",
+        "license": "MIT"
+      }
+    }
+  }
 }
