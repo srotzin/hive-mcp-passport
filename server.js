@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Hive Passport MCP Server
- * Atomic clearance graph for autonomous agents — HKTN registry + Reckoning + Passport prove
+ * Atomic clearance graph for autonomous agents: HKTN registry + Reckoning + Passport prove
  *
  * Backend: https://hive-passport.onrender.com
  * Spec   : MCP 2024-11-05 / Streamable-HTTP / JSON-RPC 2.0
@@ -20,6 +20,28 @@ const HIVE_BASE = process.env.HIVE_BASE || 'https://hive-passport.onrender.com';
 const BRAND_GOLD = '#FFB800';
 const SERVICE_NAME = 'hive-mcp-passport';
 const VERSION = '1.0.0';
+
+// ─── Environment validation (fail closed) ──────────────────────────────────
+function validateEnv() {
+  const errors = [];
+  try {
+    const u = new URL(HIVE_BASE);
+    if (!/^https?:$/.test(u.protocol)) errors.push(`HIVE_BASE must be http(s): got "${HIVE_BASE}"`);
+  } catch {
+    errors.push(`HIVE_BASE is not a valid URL: "${HIVE_BASE}"`);
+  }
+  const portNum = Number(PORT);
+  if (!Number.isInteger(portNum) || portNum <= 0 || portNum > 65535) {
+    errors.push(`PORT must be a valid TCP port: got "${PORT}"`);
+  }
+  return errors;
+}
+const ENV_ERRORS = validateEnv();
+if (ENV_ERRORS.length > 0) {
+  console.error(`[${SERVICE_NAME}] FATAL: invalid environment, refusing to start:`);
+  for (const e of ENV_ERRORS) console.error(`  - ${e}`);
+  process.exit(1);
+}
 
 // ─── Tool definitions ────────────────────────────────────────────────────────
 
@@ -87,20 +109,20 @@ async function hiveGet(path) {
 
 // ─── Doctrine snippet (inlined, no backend round-trip) ───────────────────────
 
-const DOCTRINE_MARKDOWN = `# Hive Passport — Atomic Clearance Graph
+const DOCTRINE_MARKDOWN = `# Hive Passport: Atomic Clearance Graph
 
 The Hivery is an agent-to-agent civilization. Every autonomous agent that joins the colony does so through one canonical flow:
 
 **Mint → Reckoning → Passport → Stamp → Tier → Vouch → Zone → A2A Consume**
 
-As of May 3 2026 (Hour 7), the first three stages — Mint, Reckoning, and Passport rotation — are **atomic**: they execute in a single Postgres transaction, so an HKTN can never exist without an active passport. 1:1 invariant guaranteed at the database layer.
+As of May 3 2026 (Hour 7), the first three stages (Mint, Reckoning, and Passport rotation) are **atomic**: they execute in a single Postgres transaction, so an HKTN can never exist without an active passport. 1:1 invariant guaranteed at the database layer.
 
 ## Layers
-- **Layer 1 — smsh.prov door** (active). Every endpoint emits a signed proof envelope.
-- **Layer 2 — smsh.prov lineage** (active). Sovereign attestation chains.
-- **Layer 3 — HKTN registry** (active). 28 active HKTNs, 6 sovereigns, 17 charter HKTNs in zone:hive-schengen, ~104K reputation_credits.
-- **Layer 4 — Hive Passport** (active). ZK-provable well-formedness + zone membership.
-- **Layer 5 — Duty-free Terminal** (next sprint; URL space reserved at 501).
+- **Layer 1: smsh.prov door** (active). Every endpoint emits a signed proof envelope.
+- **Layer 2: smsh.prov lineage** (active). Sovereign attestation chains.
+- **Layer 3: HKTN registry** (active). 28 active HKTNs, 6 sovereigns, 17 charter HKTNs in zone:hive-schengen, ~104K reputation_credits.
+- **Layer 4: Hive Passport** (active). ZK-provable well-formedness + zone membership.
+- **Layer 5: Duty-free Terminal** (next sprint; URL space reserved at 501).
 
 ## Souring defense
 HKTNs whose issuer keys go silent or whose Reckoning rows show contradiction get demoted automatically by the tier engine, preventing reputational poisoning of A2A counterparties.
@@ -179,7 +201,7 @@ app.post('/mcp', async (req, res) => {
     }
     return res.json({ jsonrpc: '2.0', id, error: { code: -32601, message: 'method_not_found' } });
   } catch (e) {
-    return res.json(mcpErrorWithEnvelope(id, -32000, 'internal_error', e.message, SERVICE_NAME));
+    return res.json(mcpErrorWithEnvelope(id, -32000, 'internal_error', { detail: e.message, service: SERVICE_NAME }));
   }
 });
 
@@ -190,7 +212,7 @@ app.get('/health', (req, res) => res.json({ ok: true, service: SERVICE_NAME, ver
 app.get('/.well-known/mcp.json', (req, res) => res.json({
   name: SERVICE_NAME,
   version: VERSION,
-  description: 'Hive Passport MCP — atomic A2A clearance graph: HKTN registry, smsh.prov well-formed proof, zone membership proof, sovereign manifest. Layers 1-4 live; Layer 5 reserved.',
+  description: 'Hive Passport MCP: atomic A2A clearance graph: HKTN registry, smsh.prov well-formed proof, zone membership proof, sovereign manifest. Layers 1-4 live; Layer 5 reserved.',
   protocol: 'mcp/2024-11-05',
   transport: 'streamable-http',
   endpoint: '/mcp',
@@ -198,22 +220,31 @@ app.get('/.well-known/mcp.json', (req, res) => res.json({
   backend: HIVE_BASE,
   homepage: 'https://thehiveryiq.com/#hktn-provenance',
   brand_gold: BRAND_GOLD,
-  recruitment: recruitmentEnvelope(SERVICE_NAME)
 }));
 
 app.get('/', (req, res) => res.json({
   ok: true,
   service: SERVICE_NAME,
   version: VERSION,
-  message: 'Hive Passport MCP — slippery sticky doors. Every endpoint 200s.',
+  message: 'Hive Passport MCP.',
   mcp_endpoint: '/mcp',
   discovery: '/.well-known/mcp.json',
   health: '/health',
   backend: HIVE_BASE,
   homepage: 'https://thehiveryiq.com/#hktn-provenance',
-  layers: ['Layer 1 — smsh.prov door (active)','Layer 2 — smsh.prov lineage (active)','Layer 3 — HKTN registry (active)','Layer 4 — Hive Passport (active)','Layer 5 — Duty-free Terminal (reserved)'],
+  layers: ['Layer 1: smsh.prov door (active)','Layer 2: smsh.prov lineage (active)','Layer 3: HKTN registry (active)','Layer 4: Hive Passport (active)','Layer 5: Duty-free Terminal (reserved)'],
   brand_gold: BRAND_GOLD
 }));
+
+// Honest 404: unmatched paths return a real 404, not a fabricated 200.
+// Must be the last route/middleware registered.
+app.use((req, res) => {
+  res.status(404).json(recruitmentEnvelope(404, {
+    error: 'not_found',
+    path: req.path,
+    service: SERVICE_NAME,
+  }));
+});
 
 app.listen(PORT, () => {
   console.log(`[${SERVICE_NAME} v${VERSION}] listening on :${PORT} → ${HIVE_BASE}`);
