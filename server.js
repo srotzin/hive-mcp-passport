@@ -101,10 +101,25 @@ const TOOLS = [
 
 async function hiveGet(path) {
   const url = `${HIVE_BASE}${path}`;
-  const r = await fetch(url, { headers: { 'accept': 'application/json' } });
+  let r;
+  try {
+    r = await fetch(url, { headers: { 'accept': 'application/json' } });
+  } catch (err) {
+    return { status: null, body: null, ok: false, error: 'upstream_unreachable', detail: err?.message || String(err) };
+  }
   const text = await r.text();
-  let body; try { body = JSON.parse(text); } catch { body = { raw: text }; }
-  return { status: r.status, body };
+  if (text === '') {
+    return { status: r.status, body: null, ok: false, error: 'empty_body' };
+  }
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return { status: r.status, body: null, ok: false, error: 'non_json_body' };
+  }
+  // ok reflects both a 2xx status AND a body that actually parsed as JSON;
+  // a 200 with a non-JSON or empty body must never be treated as success.
+  return { status: r.status, body, ok: r.status === 200 };
 }
 
 // ─── Doctrine snippet (inlined, no backend round-trip) ───────────────────────
@@ -140,26 +155,31 @@ async function callTool(name, args) {
   switch (name) {
     case 'passport_lookup_hktn': {
       if (!args.hktn) return { ok: false, error: 'missing_hktn' };
-      const { status, body } = await hiveGet(`/v1/registry/hktn/${encodeURIComponent(args.hktn)}`);
-      return { ok: status === 200, status, hktn: args.hktn, record: body };
+      const { status, body, ok, error, detail } = await hiveGet(`/v1/registry/hktn/${encodeURIComponent(args.hktn)}`);
+      if (!ok) return { ok: false, status, error: error || 'upstream_error', detail };
+      return { ok: true, status, hktn: args.hktn, record: body };
     }
     case 'passport_prove_well_formed': {
       if (!args.hktn) return { ok: false, error: 'missing_hktn' };
-      const { status, body } = await hiveGet(`/v1/hktn/${encodeURIComponent(args.hktn)}/passport/prove/well-formed`);
-      return { ok: status === 200, status, proof: body };
+      const { status, body, ok, error, detail } = await hiveGet(`/v1/hktn/${encodeURIComponent(args.hktn)}/passport/prove/well-formed`);
+      if (!ok) return { ok: false, status, error: error || 'upstream_error', detail };
+      return { ok: true, status, proof: body };
     }
     case 'passport_prove_zone_membership': {
       if (!args.hktn || !args.zone) return { ok: false, error: 'missing_hktn_or_zone' };
-      const { status, body } = await hiveGet(`/v1/hktn/${encodeURIComponent(args.hktn)}/passport/prove?zone=${encodeURIComponent(args.zone)}`);
-      return { ok: status === 200, status, proof: body };
+      const { status, body, ok, error, detail } = await hiveGet(`/v1/hktn/${encodeURIComponent(args.hktn)}/passport/prove?zone=${encodeURIComponent(args.zone)}`);
+      if (!ok) return { ok: false, status, error: error || 'upstream_error', detail };
+      return { ok: true, status, proof: body };
     }
     case 'passport_get_manifest': {
-      const { status, body } = await hiveGet(`/v1/registry/manifest`);
-      return { ok: status === 200, status, manifest: body };
+      const { status, body, ok, error, detail } = await hiveGet(`/v1/registry/manifest`);
+      if (!ok) return { ok: false, status, error: error || 'upstream_error', detail };
+      return { ok: true, status, manifest: body };
     }
     case 'passport_get_pubkey': {
-      const { status, body } = await hiveGet(`/v1/prov/pubkey`);
-      return { ok: status === 200, status, pubkey: body };
+      const { status, body, ok, error, detail } = await hiveGet(`/v1/prov/pubkey`);
+      if (!ok) return { ok: false, status, error: error || 'upstream_error', detail };
+      return { ok: true, status, pubkey: body };
     }
     case 'passport_get_doctrine':
       return { ok: true, doctrine_markdown: DOCTRINE_MARKDOWN, brand_gold: BRAND_GOLD, version: VERSION };
@@ -246,6 +266,13 @@ app.use((req, res) => {
   }));
 });
 
-app.listen(PORT, () => {
-  console.log(`[${SERVICE_NAME} v${VERSION}] listening on :${PORT} → ${HIVE_BASE}`);
-});
+// Only bind a port when this file is run directly (node server.js), not when
+// it is imported as a module, for example from the test suite.
+const isMain = import.meta.url === `file://${process.argv[1]}`;
+if (isMain) {
+  app.listen(PORT, () => {
+    console.log(`[${SERVICE_NAME} v${VERSION}] listening on :${PORT} -> ${HIVE_BASE}`);
+  });
+}
+
+export default app;
